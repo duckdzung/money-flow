@@ -22,7 +22,7 @@ jobs:
         run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]'
         env:
           TAG: ${{ github.ref_name }}
-      - uses: expo/expo-github-action@v8
+      - uses: expo/expo-github-action@v9
         with:
           eas-version: '27.11.0'
           token: ${{ secrets.EXPO_TOKEN }}
