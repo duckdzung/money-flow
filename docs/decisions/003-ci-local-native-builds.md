@@ -22,9 +22,19 @@ in `docs/evidence`:
   build (`CODE_SIGNING_ALLOWED=NO`). The resulting `.app` is zipped and
   uploaded as a workflow artifact for simulator testing only.
 
-The workflow stays manual (`workflow_dispatch` on a `v*` tag) and runs after
-the draft release exists, so the APK can be attached to it. Run it on
-`v0.1.0` to attach the first APK to the published release.
+The workflow stays manual (`workflow_dispatch`) and runs after the draft
+release exists, so the APK can be attached to it.
+
+## Follow-up — dispatch from main with a tag input
+
+GitHub runs the workflow definition from the selected ref. Dispatching on
+the tag therefore runs the workflow version the tag contains, which for
+`v0.1.0` was still the old EAS workflow (run #1 failed on the missing
+`EXPO_TOKEN`, see `docs/evidence/005-mobile-build-v010.md`). So the
+workflow now takes the release tag as a `workflow_dispatch` input and
+checks that tag out: dispatch it from `main` and enter the tag, e.g.
+`v0.1.0`. The built code is the tag's code; the workflow definition is
+`main`'s. Never move a published tag to work around this.
 
 ## What this does not solve
 
