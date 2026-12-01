@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useAction, useFlow } from './flow';
 import { useLabels } from './i18n';
-import { categoryName, moneyInput, monthTitle } from './model';
+import { categoryName, displayInput, moneyInput, monthTitle } from './model';
 import { Breakdown, OverviewTabs } from './overview-shared';
 import { PickerField } from './picker-fields';
 import { categoryVisual } from './picker-icons';
@@ -310,7 +310,7 @@ export function BudgetForm({ id, close }: { id?: string; close: () => void }) {
   const existingLimit = limitFor(id);
   const [categoryId, setCategory] = useState(id ?? '');
   const [amount, setAmount] = useState(
-    hidden || existingLimit == null ? '' : String(existingLimit),
+    hidden || existingLimit == null ? '' : displayInput(String(existingLimit)),
   );
   const action = useAction();
   const categories = snapshot.categories.filter(
@@ -359,7 +359,7 @@ export function BudgetForm({ id, close }: { id?: string; close: () => void }) {
       <Field
         label={t('monthlyLimit')}
         value={amount}
-        onChangeText={setAmount}
+        onChangeText={(value) => setAmount(displayInput(value))}
         keyboardType="number-pad"
         secureTextEntry={hidden}
         testID="budget-limit"

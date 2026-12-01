@@ -8,7 +8,13 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import Svg, { G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { useLabels } from './i18n';
-import { categoryName, civilDate, monthTitle, shiftMonth } from './model';
+import {
+  categoryName,
+  civilDate,
+  formatMoney,
+  monthTitle,
+  shiftMonth,
+} from './model';
 import { Metric, OverviewTabs } from './overview-shared';
 import { usePalette, useUi } from './theme';
 import { Empty, Icon, Money, Row, Txt } from './ui';
@@ -359,7 +365,7 @@ function MonthlyTrend({
         label={rows
           .map(
             ({ month, income, expense }) =>
-              `${monthTitle(month, locale)}: ${t('income')} ${chartMoney(income, locale)}, ${t('expense')} ${chartMoney(expense, locale)}`,
+              `${monthTitle(month, locale)}: ${t('income')} ${chartMoney(income)}, ${t('expense')} ${chartMoney(expense)}`,
           )
           .join('; ')}
       >
@@ -493,8 +499,8 @@ function DailyTrend({
   );
 }
 
-function chartMoney(value: number, locale: string) {
-  return `${new Intl.NumberFormat(locale).format(value)} ₫`;
+function chartMoney(value: number) {
+  return `${formatMoney(value)} ₫`;
 }
 
 function Legend({ items }: { items: { title: string; color: string }[] }) {

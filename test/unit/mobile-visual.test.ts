@@ -7,6 +7,7 @@ import {
 import {
   axisDateTitle,
   displayInput,
+  formatMoney,
   monthDays,
   recentEntryCategories,
 } from '../../packages/mobile/src/model';
@@ -91,10 +92,16 @@ describe('mobile quick entry presentation', () => {
     ]);
   });
 
-  it('regroups the same integer digits without decimals in VI and EN', () => {
-    expect(displayInput('12500', 'vi-VN')).toBe('12.500');
-    expect(displayInput('12500', 'en-US')).toBe('12,500');
-    expect(displayInput('12.500', 'vi-VN')).toBe('12.500');
-    expect(displayInput('1250000', 'en-US')).toBe('1,250,000');
+  it('regroups the same integer digits with commas in every locale', () => {
+    expect(displayInput('12500')).toBe('12,500');
+    expect(displayInput('12.500')).toBe('12,500');
+    expect(displayInput('1250000')).toBe('1,250,000');
+    expect(displayInput('')).toBe('');
+  });
+
+  it('formats money with commas regardless of locale', () => {
+    expect(formatMoney(0)).toBe('0');
+    expect(formatMoney(12500)).toBe('12,500');
+    expect(formatMoney(1250000)).toBe('1,250,000');
   });
 });

@@ -37,6 +37,8 @@ import {
   civilDate,
   civilKey,
   dateTitle,
+  displayInput,
+  formatMoney,
   moneyInput,
   monthDays,
   monthTitle,
@@ -491,7 +493,7 @@ export function History({ select }: { select: (entry: Transaction) => void }) {
                   <Pressable
                     key={date}
                     accessibilityRole="button"
-                    accessibilityLabel={`${dateTitle(date, locale)}: ${new Intl.NumberFormat(locale).format(expense)} ₫`}
+                    accessibilityLabel={`${dateTitle(date, locale)}: ${formatMoney(expense)} ₫`}
                     accessibilityState={{
                       selected: day === date,
                       disabled: date > today,
@@ -1313,8 +1315,8 @@ function FilterForm({
               </Txt>
               <TextInput
                 accessibilityLabel={label}
-                value={draft[key]}
-                onChangeText={(value) => update({ [key]: value })}
+                value={displayInput(draft[key])}
+                onChangeText={(value) => update({ [key]: displayInput(value) })}
                 keyboardType="number-pad"
                 placeholder={key === 'min' ? '0 ₫' : t('optional')}
                 placeholderTextColor={p.muted}
