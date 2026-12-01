@@ -29,6 +29,7 @@ import {
   useUi,
 } from './theme';
 import { useLabels } from './i18n';
+import { formatMoney } from './model';
 
 const paths = {
   home: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z M9 21v-7h6v7',
@@ -269,9 +270,9 @@ export function Money({
 }) {
   const hidden = useUi((s) => s.hidden);
   const p = usePalette();
-  const { locale, t } = useLabels();
+  const { t } = useLabels();
   const face = useFontStyle(style?.fontWeight ?? (big ? '700' : '600'));
-  const amount = `${signed ?? ''}${new Intl.NumberFormat(locale).format(value)} ₫`;
+  const amount = `${signed ?? ''}${formatMoney(value)} ₫`;
   return (
     <Text
       accessibilityLabel={hidden ? t('hiddenAmount') : amount}

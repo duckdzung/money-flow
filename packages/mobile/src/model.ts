@@ -183,12 +183,16 @@ export function moneyInput(value: string, signed = false) {
   return Number(clean);
 }
 
-export function displayInput(value: string, locale: string) {
-  const separator = locale === 'en-US' ? ',' : '.';
+export function formatMoney(value: number) {
+  // Money always uses commas as the thousands separator, in every locale.
+  return new Intl.NumberFormat('en-US').format(value);
+}
+
+export function displayInput(value: string) {
   return value
     .replace(/[^\d]/g, '')
     .replace(/^0+(?=\d)/, '')
-    .replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 export type EntryDraft = Omit<EntryInput, 'amount'> & {

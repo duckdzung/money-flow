@@ -1012,7 +1012,7 @@ function ComposeEntry({
       setDraft((prev) => {
         const digits = prev.amount.replace(/\D/g, '');
         const amount = key === '⌫' ? digits.slice(0, -1) : `${digits}${key}`;
-        return { ...prev, amount: displayInput(amount, locale).slice(0, 22) };
+        return { ...prev, amount: displayInput(amount).slice(0, 22) };
       });
       setDirty(true);
       action.setError(undefined);
@@ -1062,9 +1062,9 @@ function ComposeEntry({
                 selectionColor={p.accent}
                 keyboardType="number-pad"
                 showSoftInputOnFocus={false}
-                value={displayInput(draft.amount, locale)}
+                value={displayInput(draft.amount)}
                 onChangeText={(amount) =>
-                  update({ amount: displayInput(amount, locale) })
+                  update({ amount: displayInput(amount) })
                 }
                 maxLength={22}
                 style={{

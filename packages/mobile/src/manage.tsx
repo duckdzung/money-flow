@@ -27,6 +27,7 @@ import {
   categoryName,
   categoryPath,
   dateTitle,
+  displayInput,
   moneyInput,
 } from './model';
 import { OverviewTabs } from './overview-shared';
@@ -933,7 +934,9 @@ export function RecurringForm({
         : ''),
   );
   const [category, setCategory] = useState(rule?.categoryId ?? '');
-  const [amount, setAmount] = useState(rule ? String(rule.amount) : '');
+  const [amount, setAmount] = useState(
+    rule ? displayInput(String(rule.amount)) : '',
+  );
   const [showAmount, setShowAmount] = useState(false);
   const [anchorDay, setAnchor] = useState(
     String(rule?.anchorDay ?? Number(today.slice(8))),
@@ -1075,7 +1078,7 @@ export function RecurringForm({
           label={t('amount')}
           testID="recurring-amount"
           value={amount}
-          onChangeText={setAmount}
+          onChangeText={(value) => setAmount(displayInput(value))}
           keyboardType="number-pad"
         />
       )}
