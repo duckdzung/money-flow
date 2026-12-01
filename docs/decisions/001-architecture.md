@@ -1,0 +1,2 @@
+# 001 — Mobile workspace
+Status: agreed architecture. Bun workspaces; React Native/Expo mobile; pure TS core; SQLite/Drizzle adapter. Use Expo Router and Zustand for UI state, i18next for translations. Keep network services outside runtime. CI mirrors TableCraft quality gates; Electron, plugin publishing, multi-server tests and website deployment do not apply. Optional EAS build replaces desktop packaging. See the [TableCraft audit](../guide/tablecraft-mapping.md) for the pinned reference and license boundary.

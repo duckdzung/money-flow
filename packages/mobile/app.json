@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Flow",
+    "slug": "flow",
+    "scheme": "flow",
+    "version": "0.1.0",
+    "icon": "./assets/figma/brand/app-icon.png",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "automatic",
+    "updates": {
+      "enabled": false
+    },
+    "ios": {
+      "bundleIdentifier": "com.example.flow"
+    },
+    "android": {
+      "package": "com.example.flow",
+      "allowBackup": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["vi", "en"],
+            "android": ["vi", "en"]
+          }
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+.env
+.env.*
+!.env.example
+*.keystore
+*.p12
+*.mobileprovision
+coverage/
+packages/mobile/android/
+packages/mobile/ios/
+.slim/deepwork/

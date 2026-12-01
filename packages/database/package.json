@@ -1,0 +1,15 @@
+{
+  "name": "@flow/database",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "@flow/core": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "expo-sqlite": "58.0.18"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -1,0 +1,160 @@
+import type { ImageSourcePropType } from 'react-native';
+
+// Metro resolves these static paths into the offline native bundles.
+/* eslint-disable @typescript-eslint/no-require-imports */
+export const glyphAssets = {
+  home: require('../assets/figma/icons/home.png'),
+  journal: require('../assets/figma/icons/journal.png'),
+  add: require('../assets/figma/icons/add.png'),
+  budget: require('../assets/figma/icons/budget.png'),
+  reports: require('../assets/figma/icons/reports.png'),
+  wallet: require('../assets/figma/icons/wallet.png'),
+  search: require('../assets/figma/icons/search.png'),
+  filter: require('../assets/figma/icons/filter.png'),
+  calendar: require('../assets/figma/icons/calendar.png'),
+  eye: require('../assets/figma/icons/eye.png'),
+  eyeoff: require('../assets/figma/dashboard/eye-off.png'),
+  settings: require('../assets/figma/icons/settings.png'),
+  gear: require('../assets/figma/dashboard/gear.png'),
+  back: require('../assets/figma/icons/back.png'),
+  close: require('../assets/figma/icons/close.png'),
+  check: require('../assets/figma/icons/check.png'),
+  chevron: require('../assets/figma/icons/chevron.png'),
+  edit: require('../assets/figma/icons/edit.png'),
+  trash: require('../assets/figma/icons/trash.png'),
+  repeat: require('../assets/figma/icons/repeat.png'),
+  shield: require('../assets/figma/icons/shield.png'),
+  download: require('../assets/figma/icons/download.png'),
+  coffee: require('../assets/figma/icons/coffee.png'),
+  food: require('../assets/figma/icons/food.png'),
+  housing: require('../assets/figma/icons/housing.png'),
+  books: require('../assets/figma/icons/books.png'),
+  transport: require('../assets/figma/icons/transport.png'),
+  shop: require('../assets/figma/icons/shop.png'),
+  salary: require('../assets/figma/icons/salary.png'),
+  health: require('../assets/figma/icons/health.png'),
+  travel: require('../assets/figma/icons/travel.png'),
+  bills: require('../assets/figma/icons/bills.png'),
+  gift: require('../assets/figma/icons/gift.png'),
+  cash: require('../assets/figma/icons/cash.png'),
+  warning: require('../assets/figma/icons/warning.png'),
+  undo: require('../assets/figma/icons/undo.png'),
+  lock: require('../assets/figma/icons/lock.png'),
+  moon: require('../assets/figma/icons/moon.png'),
+} satisfies Record<string, ImageSourcePropType>;
+
+export const darkGlyphAssets: Partial<
+  Record<keyof typeof glyphAssets, ImageSourcePropType>
+> = {
+  home: require('../assets/figma/dashboard/dark-home.png'),
+  journal: require('../assets/figma/dashboard/dark-journal.png'),
+  budget: require('../assets/figma/dashboard/dark-budget.png'),
+  reports: require('../assets/figma/dashboard/dark-reports.png'),
+  eye: require('../assets/figma/dashboard/dark-eye.png'),
+  gear: require('../assets/figma/dashboard/dark-gear.png'),
+};
+
+// Figma exports the outline group cropped to its bounds inside a 48 × 48
+// category glyph. Preserve the group dimensions and offset in that slot.
+export const categoryAssets = {
+  coffee: [
+    require('../assets/figma/categories/coffee.png'),
+    '#f5e2da',
+    8.1,
+    4.1,
+    37.8,
+    36.8,
+  ],
+  food: [
+    require('../assets/figma/categories/food.png'),
+    '#e4ebde',
+    6.1,
+    5.1,
+    35.8,
+    33.8,
+  ],
+  housing: [
+    require('../assets/figma/categories/housing.png'),
+    '#f4e2e8',
+    5.1,
+    8.1,
+    37.8,
+    32.8,
+  ],
+  transport: [
+    require('../assets/figma/categories/transport.png'),
+    '#e4e9f4',
+    7.1,
+    9.1,
+    33.8,
+    32.8,
+  ],
+  books: [
+    require('../assets/figma/categories/books.png'),
+    '#eae3f2',
+    7.1,
+    9.5,
+    33.8,
+    30.4,
+  ],
+  shop: [
+    require('../assets/figma/categories/shop.png'),
+    '#f4e2e8',
+    6.1,
+    5.1,
+    35.8,
+    35.8,
+  ],
+  health: [
+    require('../assets/figma/categories/health.png'),
+    '#f6e1e2',
+    8.1,
+    9.1,
+    31.8,
+    32.8,
+  ],
+  travel: [
+    require('../assets/figma/categories/travel.png'),
+    '#dfeef0',
+    11.1,
+    8.1,
+    25.8,
+    37.8,
+  ],
+  bills: [
+    require('../assets/figma/categories/bills.png'),
+    '#f5e5cf',
+    11.1,
+    8.1,
+    25.8,
+    33.8,
+  ],
+  salary: [
+    require('../assets/figma/categories/salary.png'),
+    '#e1ede4',
+    6.1,
+    8.1,
+    35.8,
+    32.8,
+  ],
+  gift: [
+    require('../assets/figma/categories/gift.png'),
+    '#f2e1ec',
+    6.1,
+    5.2,
+    35.8,
+    36.67,
+  ],
+  cash: [
+    require('../assets/figma/categories/cash.png'),
+    '#e1ede4',
+    7.1,
+    11.1,
+    35.8,
+    26.8,
+  ],
+} satisfies Record<
+  string,
+  [ImageSourcePropType, string, number, number, number, number]
+>;
+/* eslint-enable @typescript-eslint/no-require-imports */

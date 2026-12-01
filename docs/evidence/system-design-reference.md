@@ -1,0 +1,2 @@
+# Reference SQL verification
+Passed in Python sqlite3 3.46.1 (in-memory): initial schema, carry-forward 2m → 17m, income exclusion, historical edit, adjustment, budget effective versions, invalid category depth/type, child budget rejection, recurrence tombstone and duplicate rejection, foreign key and integrity checks. No native adapter, Drizzle migration, UI, CI or device tests run. Date/archival/restore rules remain core implementation work.

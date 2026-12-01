@@ -1,0 +1,2 @@
+# Flow MVP
+Mobile first, Vietnamese and English, light/dark, Premium Calm Minimalism, Daily Spending Pace. Offline Android/iOS; no backend or account login. Onboarding, accounts, direct balance adjustment, income/expense entry, history with filters and calendar, two-level categories, monthly budgets, recurring transactions, reports, monthly review, backup/restore/export. No transfers or reconciliation. UI reference: flow-ui-v1.6.html. Implementation is not complete.

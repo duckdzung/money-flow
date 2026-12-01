@@ -1,0 +1,2 @@
+# Contributing
+Use a short-lived feature branch; keep PRs focused. Link the plan or issue, describe user impact, list checks actually run, attach redacted screenshots for UI changes. Run bun run verify. Use labels enhancement, bug, documentation or internal. Maintainer reviews PRs. Configure main ruleset to require CI verify and review; protect release tags and disable force pushes. Do not commit secrets or real data.

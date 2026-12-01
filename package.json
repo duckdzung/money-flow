@@ -1,0 +1,36 @@
+{
+  "name": "flow-workspace",
+  "private": true,
+  "version": "0.0.0",
+  "packageManager": "bun@1.3.10",
+  "engines": {
+    "node": "^22.13.0 || ^24.3.0 || >=26.0.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "eslint packages test",
+    "format:check": "prettier --check packages test scripts .github",
+    "format": "prettier --write packages test scripts .github",
+    "typecheck": "bun run --filter \"*\" typecheck && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --config vitest.config.ts",
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "verify": "bun run lint && bun run format:check && bun run typecheck && bun run test && bun run test:db",
+    "dev": "bun run --filter @flow/mobile start",
+    "android": "bun run --filter @flow/mobile android",
+    "ios": "bun run --filter @flow/mobile ios",
+    "lint:fix": "eslint packages test --fix",
+    "build": "bun run --filter @flow/mobile build",
+    "test:smoke": "maestro test test/e2e"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "eslint": "9.39.5",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "4.1.12"
+  }
+}

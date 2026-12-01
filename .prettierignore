@@ -1,0 +1,8 @@
+bun.lock
+**/node_modules
+**/.expo
+**/dist
+**/android
+**/ios
+**/coverage
+**/docs/design/flow-ui-v1.6.html
