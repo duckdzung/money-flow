@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['v*']
   pull_request:
 concurrency:
@@ -12,6 +12,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,20 +26,132 @@ jobs:
       - run: bun run build
         env:
           EXPO_OFFLINE: '1'
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
+  validate-tag:
+    if: github.ref_type == 'tag' && !github.event.deleted
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag-object: ${{ steps.tag.outputs.object }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release tag
+        id: tag
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]; then
+            echo "::error::Expected a tag in the form vX.Y.Z or vX.Y.Z-beta.N."
+            exit 1
+          fi
+          if [[ "$(git cat-file -t "$GITHUB_REF")" != tag ]]; then
+            echo "::error::A release requires an annotated Git tag."
+            exit 1
+          fi
+          tagged_commit=$(git rev-parse "${GITHUB_REF}^{commit}")
+          if [[ "$tagged_commit" != "$(git rev-parse HEAD)" ]]; then
+            echo "::error::The release tag does not match the commit that triggered CI."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$tagged_commit" refs/remotes/origin/main; then
+            echo "::error::The tagged commit must be in the history of origin/main."
+            exit 1
+          fi
+          echo "object=$(git rev-parse "$GITHUB_REF")" >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: validate-tag
+    uses: ./.github/workflows/mobile-build.yml
+
+  release:
+    needs: [validate-tag, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: release
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
-          args=(--draft --generate-notes --verify-tag)
-          if [[ "$TAG" == *-beta.* ]]; then args+=(--prerelease); fi
-          gh release create "$TAG" "${args[@]}"
+      - uses: actions/download-artifact@v4
+        with:
+          name: flow-android-apk
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: flow-ios-simulator
+          path: release-assets
+      - name: Prepare release draft
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG_OBJECT: ${{ needs.validate-tag.outputs.tag-object }}
+        run: |
+          live_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object.sha')
+          if [[ "$live_tag" != "$TAG_OBJECT" ]]; then
+            echo "::error::The release tag moved after validation."
+            exit 1
+          fi
+
+          assets=(
+            "release-assets/Flow-Android-arm64-$GITHUB_REF_NAME.apk"
+            "release-assets/Flow-iOS-simulator-$GITHUB_REF_NAME.zip"
+          )
+          for asset in "${assets[@]}"; do
+            if [[ ! -s "$asset" ]]; then
+              echo "::error::Expected release artifact is missing or empty: $asset"
+              exit 1
+            fi
+          done
+
+          # The authenticated release list includes drafts as well as published releases.
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -cs --arg tag "$GITHUB_REF_NAME" '[.[][] | select(.tag_name == $tag)]')
+          if jq -e 'any(.[]; .draft == false)' <<< "$releases" > /dev/null; then
+            echo "Release $GITHUB_REF_NAME is already published."
+            exit 0
+          fi
+
+          draft_count=$(jq 'length' <<< "$releases")
+          if (( draft_count == 0 )); then
+            args=(--draft --generate-notes --verify-tag)
+            if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then args+=(--prerelease); fi
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" "${args[@]}"
+            exit 0
+          fi
+          if (( draft_count > 1 )); then
+            echo "::error::Multiple drafts exist for $GITHUB_REF_NAME."
+            exit 1
+          fi
+
+          # A failed upload can leave a draft with some of its files already attached.
+          release_id=$(jq -er '.[0].id' <<< "$releases")
+          uploaded=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" |
+            jq -cs '[.[][]]')
+          for asset in "${assets[@]}"; do
+            name=${asset##*/}
+            state=$(jq -r --arg name "$name" 'first(.[] | select(.name == $name) | .state) // "missing"' <<< "$uploaded")
+            case "$state" in
+              uploaded)
+                echo "$name is already attached."
+                ;;
+              missing)
+                # Use the draft's release ID so the upload cannot select another release.
+                if [[ "$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" --jq '.draft')" != true ]]; then
+                  echo "::error::The release is no longer a draft."
+                  exit 1
+                fi
+                curl --fail --silent --show-error --output /dev/null \
+                  --header "Authorization: Bearer $GH_TOKEN" \
+                  --header "Content-Type: application/octet-stream" \
+                  --data-binary "@$asset" \
+                  "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets?name=$name"
+                echo "Attached $name."
+                ;;
+              *)
+                echo "::error::$name has an incomplete upload. Remove the failed asset from the draft before rerunning."
+                exit 1
+                ;;
+            esac
+          done

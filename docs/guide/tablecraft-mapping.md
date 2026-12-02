@@ -19,12 +19,12 @@ Flow's remaining task-specific skills are `business-rules`, `code-review`, `data
 
 | TableCraft workflow | Flow counterpart or exclusion |
 | --- | --- |
-| `ci.yml`: `verify`, `changes`, `test-db`, `package`, `plugins`, `release` | `ci.yml`: lint, formatting, types, unit and SQLite tests, both mobile bundles, gated draft release. The desktop server matrix, plugin validation and installer packaging do not apply. |
+| `ci.yml`: `verify`, `changes`, `test-db`, `package`, `plugins`, `release` | `ci.yml`: lint, formatting, types, unit and SQLite tests, and both Expo bundles. A validated tag runs mobile packaging and attaches both files to a release draft. |
 | `publish-channel.yml`: desktop release channel | No automatic distribution channel; use maintainer-approved mobile signing/distribution. |
 | `publish-plugins.yml`: plugin publishing | No plugin publishing. |
 | `website.yml`: website build and deployment | No deployed runtime website. |
 | Desktop packaged-app smoke tests | `native-check.yml` for native validation, distinct from bundle export; device flows must run on an installed build. |
-| Release templates, installer notes, signed artifacts, checksums and draft/publish sequence | Flow `.github/release.yml`, `RELEASING.md` and `mobile-build.yml`; EAS is optional, signing/store submission is separately approved, and CI does not automatically publish stores. |
+| Release templates, installer notes, signed artifacts, checksums and draft/publish sequence | Flow uses `.github/release.yml` for release notes and calls `mobile-build.yml` to produce test packages. The maintainer publishes the draft. EAS and store distribution are separate options. |
 
 Both projects use pinned tooling and a maintainer-controlled tag/release process as engineering goals. See [GitHub setup](github-setup.md) for Flow checks, protected branches/tags and release environment configuration. Repository settings, hosted runs and signed artifacts are not established by inspecting workflow files.
 
