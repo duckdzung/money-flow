@@ -1,6 +1,6 @@
 # 003 — CI builds native apps locally instead of EAS
 
-Status: agreed. Date: 2026-12-01.
+Status: agreed for native build tooling. [Decision 004](004-build-before-release-draft.md) replaces the manual build trigger. Date: 2026-12-01.
 
 Release v0.1.0 shipped without an APK or iOS file because the CI release job
 only creates a GitHub release with generated notes, and the manual
