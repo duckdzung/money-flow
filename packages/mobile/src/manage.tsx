@@ -10,12 +10,18 @@ import {
   type Snapshot,
 } from '@flow/core';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import { formatBalanceInput } from './balance-input';
 import { DateField } from './calendar';
+import {
+  CategoryIconControl,
+  CategoryIconPicker,
+  CategoryKindControl,
+} from './category-controls';
 import { useKindOptions } from './entry';
-import { FlowStage } from './entry-surfaces';
+import { FlowButton, FlowStage } from './entry-surfaces';
 import { useAction, useFlow } from './flow';
+import { useKeyboardVisible } from './form-scroll';
 import { type Label, useLabels } from './i18n';
 import {
   ManagementRow,
@@ -36,9 +42,10 @@ import {
   accountGlyph,
   accountIcons,
   categoryIconOption,
-  categoryIcons,
+  type CategoryIconOption,
   categoryPickerVisual,
   categoryVisual,
+  suggestCategoryIcons,
 } from './picker-icons';
 import { usePalette, useUi } from './theme';
 import {
@@ -461,20 +468,20 @@ export function CategoryForm({
   const { snapshot, submit, generation } = useFlow();
   const [startedGeneration] = useState(generation);
   const { t } = useLabels();
-  const kinds = useKindOptions();
   const [initialName] = useState(category ? categoryName(category, t) : '');
   const [name, setName] = useState(initialName);
   const [kind, setKind] = useState<Kind>(
     category?.kind ?? parent?.kind ?? 'expense',
   );
   const [destination, setDestination] = useState('');
-  const [decoration, setDecoration] =
-    useState<(typeof categoryIcons)[number]>();
+  const [decoration, setDecoration] = useState<CategoryIconOption>();
   const [childEditor, setChildEditor] = useState<{ child?: Category }>();
   const [view, setView] = useState<'form' | 'archive' | 'reassign' | 'icon'>(
     'form',
   );
   const action = useAction();
+  const keyboardVisible = useKeyboardVisible();
+  const canSave = !!name.trim() && !action.busy;
   const run = (fn: () => Promise<void>) =>
     void action.run(async () => {
       await fn();
@@ -487,20 +494,26 @@ export function CategoryForm({
     action.setError(undefined);
     setView('form');
   };
-  const currentVisual = decoration ?? categoryVisual(category ?? parent);
+  const currentVisual =
+    decoration ??
+    categoryVisual(category?.icon ? category : (parent ?? category));
   const currentDecoration =
     decoration ?? categoryIconOption(currentVisual.icon);
+  const selectedIcon = currentDecoration?.icon ?? currentVisual.icon;
   if (view === 'icon')
     return (
-      <FlowStage title={t('categoryIcon')} close={reopen}>
-        <IconGrid
-          options={categoryIcons}
-          selected={currentDecoration?.icon ?? currentVisual.icon}
+      <FlowStage
+        back
+        title={t('chooseCategoryIcon')}
+        close={() => setView('form')}
+        gap={20}
+      >
+        <CategoryIconPicker
+          selected={selectedIcon}
           onSelect={(option) => {
             setDecoration(option);
-            reopen();
+            setView('form');
           }}
-          testID="category-icon"
         />
       </FlowStage>
     );
@@ -582,18 +595,22 @@ export function CategoryForm({
     );
   return (
     <FlowStage
-      title={t(category ? 'editCategory' : parent ? 'newChild' : 'newCategory')}
+      back
+      title={t(category ? 'editCategory' : parent ? 'newChild' : 'addCategory')}
       close={close}
       blocked={action.busy}
+      gap={24}
+      pinFooter={!keyboardVisible}
       footer={
         <>
           <InlineError message={action.message} />
-          <Btn
+          <FlowButton
             title={t('saveCategory')}
-            mode="primary"
-            style={managementAction}
+            tone={canSave ? 'primary' : 'surface'}
+            align="center"
+            style={{ minHeight: 52 }}
             testID="save-category"
-            disabled={action.busy}
+            disabled={!canSave}
             onPress={() =>
               run(() =>
                 category
@@ -633,10 +650,16 @@ export function CategoryForm({
       <Field
         filled
         label={t(parent ? 'childName' : 'categoryName')}
+        placeholder={category || parent ? undefined : t('categoryNameExample')}
         testID="category-name"
         value={name}
-        onChangeText={setName}
+        onChangeText={(value) => {
+          setName(value);
+          action.setError(undefined);
+        }}
         maxLength={60}
+        editable={!action.busy}
+        returnKeyType="done"
       />
       {category || parent ? (
         <ManagementValue label={t('categoryType')}>
@@ -647,25 +670,27 @@ export function CategoryForm({
           {parent && <Txt variant="small">{categoryName(parent, t)}</Txt>}
         </ManagementValue>
       ) : (
-        <Choice
-          filled
-          icon="layers"
-          title={t('categoryType')}
-          options={kinds}
+        <CategoryKindControl
           value={kind}
-          onChange={(value) => {
-            if (value === 'expense' || value === 'income') setKind(value);
-          }}
-          testID="category-kind"
+          onChange={setKind}
+          disabled={action.busy}
         />
       )}
-      <PickerField
-        label={t('categoryIcon')}
-        value={currentDecoration ? t(currentDecoration.label) : t('custom')}
-        {...currentVisual}
+      <CategoryIconControl
+        selected={selectedIcon}
+        label={currentDecoration ? t(currentDecoration.label) : t('custom')}
+        icon={currentVisual.icon}
+        tone={currentVisual.tone}
+        suggestions={suggestCategoryIcons(kind, name, t)}
         disabled={action.busy}
-        onPress={() => setView('icon')}
-        testID="category-icon-picker"
+        onSelect={(option) => {
+          Keyboard.dismiss();
+          setDecoration(option);
+        }}
+        onBrowse={() => {
+          Keyboard.dismiss();
+          setView('icon');
+        }}
       />
       {category && !parent && (
         <View style={{ gap: 8, marginTop: 16 }}>
@@ -696,7 +721,7 @@ export function CategoryForm({
           )}
         </View>
       )}
-      <Txt variant="small">{t('categoryDetail')}</Txt>
+      {category && <Txt variant="small">{t('categoryDetail')}</Txt>}
       {category && used && (
         <Btn
           title={t('reassign')}

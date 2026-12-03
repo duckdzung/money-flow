@@ -12,8 +12,12 @@ import {
 } from '../../packages/mobile/src/model';
 import {
   accountGlyph,
+  categoryIconGroups,
+  categoryIconOption,
   categoryIcons,
+  suggestCategoryIcons,
 } from '../../packages/mobile/src/picker-icons';
+import { i18n } from '../../packages/mobile/src/i18n';
 import { accountIconKey } from '../../packages/core/src/domain/account-icon';
 
 describe('account balance input', () => {
@@ -101,6 +105,67 @@ describe('picker icon data', () => {
         'gift',
         'cash',
       ]),
+    );
+  });
+
+  it('ships grouped options, adds the six Figma icons and keeps legacy choices', () => {
+    const icons = categoryIcons.map(({ icon }) => icon);
+    expect(icons).toHaveLength(24);
+    expect(new Set(icons).size).toBe(icons.length);
+    expect(icons).toEqual(
+      expect.arrayContaining([
+        'parking',
+        'fuel',
+        'groceries',
+        'sports',
+        'games',
+        'pets',
+        'budget',
+        'repeat',
+        'shield',
+        'layers',
+      ]),
+    );
+    expect(categoryIconOption('transport')?.icon).toBe('car');
+    expect(categoryIconOption('housing')?.icon).toBe('home');
+  });
+
+  it('localizes category icon options, including gifts, in both languages', () => {
+    const labels = categoryIconGroups.flatMap(({ label, options }) => [
+      label,
+      ...options.map((option) => option.label),
+    ]);
+    for (const locale of ['vi', 'en']) {
+      for (const label of labels) {
+        expect(i18n.getResource(locale, 'translation', label)).toEqual(
+          expect.any(String),
+        );
+        expect(i18n.getFixedT(locale)(label)).not.toBe(label);
+      }
+    }
+    expect(i18n.getFixedT('vi')('giftIcon')).toBe('Quà tặng');
+    expect(i18n.getFixedT('en')('giftIcon')).toBe('Gifts');
+  });
+
+  it('suggests icons by type and recognizes unaccented Vietnamese and English names', () => {
+    const vi = i18n.getFixedT('vi');
+    const en = i18n.getFixedT('en');
+    expect(
+      suggestCategoryIcons('expense', '', vi).map(({ icon }) => icon),
+    ).toEqual(['food', 'car', 'bag', 'sports']);
+    expect(
+      suggestCategoryIcons('expense', 'Gửi xe sân bóng', vi).map(
+        ({ icon }) => icon,
+      ),
+    ).toEqual(['parking', 'fuel', 'car', 'sports']);
+    expect(
+      suggestCategoryIcons('expense', 'Parking downtown', en)[0]?.icon,
+    ).toBe('parking');
+    expect(
+      suggestCategoryIcons('income', '', en).map(({ icon }) => icon),
+    ).toEqual(['salary', 'cash', 'gift', 'reports']);
+    expect(suggestCategoryIcons('income', 'Quà tặng', vi)[0]?.icon).toBe(
+      'gift',
     );
   });
 

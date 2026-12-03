@@ -225,42 +225,46 @@ export function FlowHeading({
   close,
   blocked,
   closeRef,
+  back = false,
   testID = 'modal-close',
 }: {
   title: string;
   close?: () => void;
   blocked?: boolean;
   closeRef?: Ref<ViewInstance>;
+  back?: boolean;
   testID?: string;
 }) {
   const { t } = useLabels();
+  const control = close && (
+    <FlowButton
+      ref={closeRef}
+      tone="plain"
+      icon={back ? 'back' : 'close'}
+      title=""
+      label={t(back ? 'back' : 'close')}
+      align="center"
+      disabled={blocked}
+      onPress={close}
+      testID={testID}
+      style={{
+        paddingHorizontal: 0,
+        minHeight: back ? 44 : 48,
+        width: back ? 44 : 48,
+        borderRadius: 15,
+      }}
+    />
+  );
   return (
     <Row style={{ gap: 13, minHeight: 44 }}>
+      {back && control}
       <Txt
         variant="section"
         style={{ flex: 1, fontSize: close ? 22 : 24, lineHeight: 29 }}
       >
         {title}
       </Txt>
-      {close && (
-        <FlowButton
-          ref={closeRef}
-          tone="plain"
-          icon="close"
-          title=""
-          label={t('close')}
-          align="center"
-          disabled={blocked}
-          onPress={close}
-          testID={testID}
-          style={{
-            paddingHorizontal: 0,
-            minHeight: 48,
-            width: 48,
-            borderRadius: 15,
-          }}
-        />
-      )}
+      {!back && control}
     </Row>
   );
 }
@@ -274,6 +278,7 @@ export function FlowStage({
   pinFooter,
   gap = 12,
   scrollKey,
+  back,
   discardConfirmation,
 }: {
   title?: string;
@@ -284,6 +289,7 @@ export function FlowStage({
   pinFooter?: boolean;
   gap?: number;
   scrollKey?: string;
+  back?: boolean;
   discardConfirmation?: DiscardConfirmation;
 }) {
   const p = usePalette();
@@ -352,6 +358,7 @@ export function FlowStage({
                   close={dismiss}
                   blocked={blocked}
                   closeRef={closeRef}
+                  back={back}
                 />
               )}
               <StageScroll

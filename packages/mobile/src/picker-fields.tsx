@@ -86,15 +86,20 @@ export function IconGrid<
   selected,
   onSelect,
   testID,
+  compact,
+  disabled,
 }: {
   options: readonly T[];
   selected: string;
   onSelect: (option: T) => void;
   testID: string;
+  compact?: boolean;
+  disabled?: boolean;
 }) {
   const p = usePalette();
   const { t } = useLabels();
   const { width, fontScale } = useWindowDimensions();
+  const twoColumns = width < 360 || fontScale > 1.3;
   return (
     <View
       style={{
@@ -112,30 +117,54 @@ export function IconGrid<
             testID={`${testID}-${option.icon}`}
             accessibilityRole="button"
             accessibilityLabel={t(option.label)}
-            accessibilityState={{ selected: active }}
+            accessibilityState={{ selected: active, disabled }}
+            disabled={disabled}
             onPress={() => onSelect(option)}
             style={({ pressed }) => ({
-              width: width < 360 || fontScale > 1.3 ? '49%' : '32%',
-              minHeight: 94,
+              width: twoColumns ? '49%' : compact ? '23.5%' : '32%',
+              minHeight: compact ? 72 : 94,
               alignItems: 'center',
               justifyContent: 'center',
               gap: 5,
               paddingHorizontal: 5,
               paddingVertical: 9,
-              borderRadius: 14,
+              borderRadius: compact ? 13 : 14,
               borderWidth: 1,
-              borderColor: active ? p.accent : p.line,
-              backgroundColor: active ? p.soft : p.paper,
-              opacity: pressed ? 0.68 : 1,
+              borderColor: active ? p.accent : compact ? 'transparent' : p.line,
+              backgroundColor: active && !compact ? p.soft : p.paper,
+              opacity: pressed || disabled ? 0.68 : 1,
             })}
           >
-            <Tile icon={option.icon} tone={option.tone} size={40} />
-            <Txt variant="small" color={p.ink} style={{ textAlign: 'center' }}>
+            <Tile
+              icon={option.icon}
+              tone={option.tone}
+              size={compact ? 34 : 40}
+              artSize={compact ? 32 : undefined}
+              glyphSize={compact ? 24 : undefined}
+            />
+            <Txt
+              variant="small"
+              color={p.ink}
+              style={{
+                textAlign: 'center',
+                ...(compact && {
+                  fontSize: 11,
+                  lineHeight: 15,
+                  fontWeight: '600',
+                }),
+              }}
+            >
               {t(option.label)}
             </Txt>
             {active && (
-              <View style={{ position: 'absolute', right: 7, top: 7 }}>
-                <Icon name="check" size={14} color={p.accent} />
+              <View
+                style={{
+                  position: 'absolute',
+                  right: compact ? 3 : 7,
+                  top: compact ? 3 : 7,
+                }}
+              >
+                <Icon name="check" size={compact ? 12 : 14} color={p.accent} />
               </View>
             )}
           </Pressable>

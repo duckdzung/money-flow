@@ -207,6 +207,11 @@ function FlowSession({ children }: { children: ReactNode }) {
     )
       notify('entrySaved', result.undo);
     else if (command.type === 'transaction.undo') notify('undone');
+    else if (
+      command.type === 'category.create' ||
+      command.type === 'category.edit'
+    )
+      notify('categorySaved');
     else if (command.type !== 'settings.update') notify('success');
   };
   const catchUp = async () => {
