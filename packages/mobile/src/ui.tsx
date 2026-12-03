@@ -4,7 +4,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   Text,
   type TextInputProps,
@@ -895,71 +894,74 @@ export function Sheet({
       navigationBarTranslucent
     >
       <KeyboardAvoidingView
-        behavior={
-          Platform.OS === 'ios' ? 'padding' : entry ? 'height' : undefined
-        }
-        style={{
-          flex: 1,
-          justifyContent: entry ? 'flex-end' : 'center',
-          backgroundColor: '#21191f65',
-          paddingTop: Math.max(insets.top, 12),
-          paddingBottom: entry
-            ? Math.max(insets.bottom, 6)
-            : Math.max(insets.bottom, 12),
-          paddingHorizontal: Math.max(insets.left, insets.right, 13),
-        }}
+        behavior="padding"
+        style={{ flex: 1, backgroundColor: '#21191f65' }}
       >
-        <Animated.View
-          accessibilityViewIsModal
-          entering={FadeInDown.duration(175).reduceMotion(ReduceMotion.System)}
+        <View
           style={{
-            width: '100%',
-            maxWidth: entry ? 560 : 480,
-            alignSelf: 'center',
-            maxHeight: '100%',
-            flexShrink: 1,
-            backgroundColor: p.paper,
-            borderColor: p.line,
-            borderWidth: 1,
-            borderRadius: 24,
-            paddingHorizontal: entry ? 13 : 16,
-            paddingTop: 10,
-            paddingBottom: 12,
+            flex: 1,
+            justifyContent: entry ? 'flex-end' : 'center',
+            paddingTop: Math.max(insets.top, 12),
+            paddingBottom: entry
+              ? Math.max(insets.bottom, 6)
+              : Math.max(insets.bottom, 12),
+            paddingHorizontal: Math.max(insets.left, insets.right, 13),
           }}
         >
-          <Row style={{ marginBottom: entry ? 3 : 9 }}>
-            <Txt variant="section" style={{ flex: 1 }}>
-              {title}
-            </Txt>
-            <Btn
-              icon="close"
-              iconOnly
-              title={t('close')}
-              mode="round"
-              disabled={blocked}
-              onPress={close}
-              testID="modal-close"
-            />
-          </Row>
-          <FormScroll
-            style={{ flexGrow: 0, flexShrink: 1 }}
-            contentContainerStyle={{ gap: entry ? 6 : 11, paddingBottom: 8 }}
+          <Animated.View
+            accessibilityViewIsModal
+            entering={FadeInDown.duration(175).reduceMotion(
+              ReduceMotion.System,
+            )}
+            style={{
+              width: '100%',
+              maxWidth: entry ? 560 : 480,
+              alignSelf: 'center',
+              maxHeight: '100%',
+              flexShrink: 1,
+              backgroundColor: p.paper,
+              borderColor: p.line,
+              borderWidth: 1,
+              borderRadius: 24,
+              paddingHorizontal: entry ? 13 : 16,
+              paddingTop: 10,
+              paddingBottom: 12,
+            }}
           >
-            {children}
-          </FormScroll>
-          {footer && (
-            <View
-              style={{
-                paddingTop: 8,
-                gap: 7,
-                borderTopWidth: 1,
-                borderColor: p.line,
-              }}
+            <Row style={{ marginBottom: entry ? 3 : 9 }}>
+              <Txt variant="section" style={{ flex: 1 }}>
+                {title}
+              </Txt>
+              <Btn
+                icon="close"
+                iconOnly
+                title={t('close')}
+                mode="round"
+                disabled={blocked}
+                onPress={close}
+                testID="modal-close"
+              />
+            </Row>
+            <FormScroll
+              style={{ flexGrow: 0, flexShrink: 1 }}
+              contentContainerStyle={{ gap: entry ? 6 : 11, paddingBottom: 8 }}
             >
-              {footer}
-            </View>
-          )}
-        </Animated.View>
+              {children}
+            </FormScroll>
+            {footer && (
+              <View
+                style={{
+                  paddingTop: 8,
+                  gap: 7,
+                  borderTopWidth: 1,
+                  borderColor: p.line,
+                }}
+              >
+                {footer}
+              </View>
+            )}
+          </Animated.View>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );

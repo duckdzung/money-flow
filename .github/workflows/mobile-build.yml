@@ -74,13 +74,12 @@ jobs:
           test -n "$device"
           if [[ "$state" != Booted ]]; then xcrun simctl boot "$device"; fi
           xcrun simctl bootstatus "$device" -b
-          xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
           xcrun simctl install "$device" "$app"
           result=$(xcrun simctl launch "$device" "$bundle_id")
           pid=${result##*: }
           test "$pid" -gt 0
           sleep 8
-          xcrun simctl spawn "$device" launchctl list | awk -v pid="$pid" '$1 == pid { found = 1 } END { exit !found }'
+          kill -0 "$pid"
           xcrun simctl io "$device" screenshot "$RUNNER_TEMP/flow-ios-launch.png"
       - uses: actions/upload-artifact@v4
         with:

@@ -11,7 +11,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -323,10 +322,9 @@ export function FlowStage({
       }}
       animationType="none"
     >
-      {/* Android's modal window resizes for the IME. Measure its own safe area. */}
       <SafeAreaProvider>
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
           style={{ flex: 1, backgroundColor: p.bg }}
         >
           <SafeAreaView

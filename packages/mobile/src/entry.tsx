@@ -678,6 +678,7 @@ function ComposeEntry({
           <>
             {picker === 'note' && (
               <TextInput
+                autoFocus
                 accessibilityLabel={t('note')}
                 value={draft.note}
                 onChangeText={(note) => update({ note })}
@@ -808,6 +809,7 @@ function ComposeEntry({
                 />
                 {manualDate && (
                   <DateField
+                    autoFocus
                     title={t('date')}
                     value={dateInput}
                     onChange={(value) => {
@@ -941,6 +943,7 @@ function ComposeEntry({
                     {addChild && (
                       <>
                         <Field
+                          autoFocus
                           label={t('childName')}
                           value={child}
                           onChangeText={setChild}
