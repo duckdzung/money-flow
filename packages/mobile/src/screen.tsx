@@ -195,7 +195,6 @@ export function FlowScreen({ requested }: { requested: Section }) {
       <ScrollView
         ref={scrollRef}
         style={{ flex: 1 }}
-        automaticallyAdjustKeyboardInsets={section === 'history' && !overlay}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           flexGrow: fillContent ? 1 : undefined,
