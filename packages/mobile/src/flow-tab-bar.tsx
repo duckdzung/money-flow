@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EntryForm } from './entry';
 import { RevealAmounts } from './entry-surfaces';
 import { useFlow } from './flow';
+import { useKeyboardVisible } from './form-scroll';
 import { type Label, useLabels } from './i18n';
 import { usePalette, useUi } from './theme';
 import { type Glyph, Icon, Row, Txt } from './ui';
@@ -140,6 +141,7 @@ export function FlowNavigatorBar({
   navigateToTab,
 }: BottomTabBarProps) {
   const { snapshot } = useFlow();
+  const keyboardVisible = useKeyboardVisible();
   const [entry, setEntry] = useState<{
     kind: ReturnType<typeof useUi.getState>['entryKind'];
     reveal: boolean;
@@ -153,25 +155,27 @@ export function FlowNavigatorBar({
   const close = () => setEntry(undefined);
   return (
     <>
-      <FlowTabBar
-        active={isMainTab(active) ? active : undefined}
-        onTab={(tab) => {
-          const name = destinations[tab].route;
-          const target = state.routes.find((item) => item.name === name);
-          if (!target) return;
-          const event = emitter.emit({
-            type: 'tabPress',
-            target: target.key,
-            canPreventDefault: true,
-          });
-          if (route.key !== target.key && !event.defaultPrevented)
-            navigateToTab(target.key);
-        }}
-        onAdd={() => {
-          const { entryKind, hidden } = useUi.getState();
-          setEntry({ kind: entryKind, reveal: hidden });
-        }}
-      />
+      {!(active === 'history' && keyboardVisible) && (
+        <FlowTabBar
+          active={isMainTab(active) ? active : undefined}
+          onTab={(tab) => {
+            const name = destinations[tab].route;
+            const target = state.routes.find((item) => item.name === name);
+            if (!target) return;
+            const event = emitter.emit({
+              type: 'tabPress',
+              target: target.key,
+              canPreventDefault: true,
+            });
+            if (route.key !== target.key && !event.defaultPrevented)
+              navigateToTab(target.key);
+          }}
+          onAdd={() => {
+            const { entryKind, hidden } = useUi.getState();
+            setEntry({ kind: entryKind, reveal: hidden });
+          }}
+        />
+      )}
       {entry &&
         (entry.reveal ? (
           <RevealAmounts

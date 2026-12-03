@@ -32,6 +32,7 @@ import {
   RevealAmounts,
 } from './entry-surfaces';
 import { useAction, useFlow } from './flow';
+import { useKeyboardVisible } from './form-scroll';
 import { useLabels } from './i18n';
 import {
   activeCategory,
@@ -472,6 +473,7 @@ function ComposeEntry({
   const [formVersion, setFormVersion] = useState(0);
   const intent = useRef<string>(undefined);
   const { width, fontScale } = useWindowDimensions();
+  const keyboardVisible = useKeyboardVisible();
   const action = useAction();
   const { parent } = categoryMeta(snapshot, draft.categoryId);
   const parents = snapshot.categories.filter(
@@ -650,6 +652,7 @@ function ComposeEntry({
           dismissPicker();
         },
         blocked: action.busy,
+        pinFooter: picker === 'note' || (picker === 'date' && manualDate),
         footer: (
           <>
             <InlineError message={action.message} />
@@ -675,6 +678,7 @@ function ComposeEntry({
           <>
             {picker === 'note' && (
               <TextInput
+                autoFocus
                 accessibilityLabel={t('note')}
                 value={draft.note}
                 onChangeText={(note) => update({ note })}
@@ -683,8 +687,7 @@ function ComposeEntry({
                 testID="transaction-note"
                 selectionColor={p.accent}
                 style={{
-                  minHeight: 170,
-                  marginTop: 24,
+                  height: keyboardVisible ? 128 : 170,
                   padding: 14,
                   color: p.ink,
                   backgroundColor: p.paper,
@@ -806,6 +809,7 @@ function ComposeEntry({
                 />
                 {manualDate && (
                   <DateField
+                    autoFocus
                     title={t('date')}
                     value={dateInput}
                     onChange={(value) => {
@@ -939,6 +943,7 @@ function ComposeEntry({
                     {addChild && (
                       <>
                         <Field
+                          autoFocus
                           label={t('childName')}
                           value={child}
                           onChangeText={setChild}
@@ -999,6 +1004,8 @@ function ComposeEntry({
     const date = draft.occurredOn;
     const emptyAmount = !/[1-9]/.test(draft.amount);
     const cannotSave = action.busy || emptyAmount;
+    const showSaveNext = !editing && !emptyAmount;
+    const stackActions = fontScale > 1.3;
     return {
       title: t(editing ? 'editEntry' : 'addEntry'),
       close: dismiss,
@@ -1008,6 +1015,47 @@ function ComposeEntry({
         : undefined,
       gap: 8,
       scrollKey: `transaction-compose-${formVersion}`,
+      pinFooter: !keyboardVisible,
+      footer: (
+        <>
+          <InlineError message={action.message} />
+          <View
+            style={{
+              flexDirection: stackActions ? 'column' : 'row',
+              gap: 6,
+            }}
+          >
+            <FlowButton
+              title={t(
+                action.busy
+                  ? 'saving'
+                  : editing
+                    ? 'saveEdits'
+                    : draft.kind === 'income'
+                      ? 'saveIncomeEntry'
+                      : 'saveEntry',
+              )}
+              onPress={() => void save(false)}
+              tone="primary"
+              align="center"
+              style={{ minHeight: 56, flex: stackActions ? undefined : 1 }}
+              disabled={cannotSave}
+              testID="save-transaction"
+            />
+            {showSaveNext && (
+              <FlowButton
+                title={t('saveNext')}
+                onPress={() => void save(true)}
+                tone="ghost"
+                align="center"
+                disabled={action.busy}
+                testID="save-next-transaction"
+                style={{ flex: stackActions ? undefined : 1 }}
+              />
+            )}
+          </View>
+        </>
+      ),
       children: (
         <>
           <FlowTabs
@@ -1018,7 +1066,6 @@ function ComposeEntry({
               const defaults = makeDraft(snapshot, today, value);
               update({
                 kind: value,
-                name: '',
                 accountId: defaults.accountId,
                 categoryId: defaults.categoryId,
               });
@@ -1068,7 +1115,7 @@ function ComposeEntry({
               </Txt>
             </Row>
           </View>
-          <View style={{ marginTop: -7 }}>
+          <View>
             <Txt
               variant="small"
               style={{ fontSize: 11, lineHeight: 15, fontWeight: '600' }}
@@ -1086,46 +1133,38 @@ function ComposeEntry({
               onChangeText={(name) => update({ name })}
               testID="transaction-name"
               maxLength={150}
+              returnKeyType="done"
               style={{
                 paddingVertical: 0,
-                minHeight: 30,
+                minHeight: 48,
                 fontSize: 16,
                 color: p.ink,
               }}
             />
           </View>
-          {(suggestions.length > 0 || recentCategories.length > 0) && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {suggestions.map((entry) => (
-                <FlowButton
-                  key={entry.id}
-                  title={entry.name}
-                  align="center"
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    update({
-                      name: entry.name,
-                      categoryId: entry.categoryId,
-                      accountId: entry.accountId,
-                    });
-                  }}
-                  style={{ flexGrow: 1, flexBasis: 86 }}
-                  testID={`transaction-suggestion-${entry.id}`}
-                />
-              ))}
-              {recentCategories.map((id) => (
-                <FlowButton
-                  key={id}
-                  title={categoryName(
-                    snapshot.categories.find((item) => item.id === id),
-                    t,
-                  )}
-                  align="center"
-                  onPress={() => update({ categoryId: id })}
-                  style={{ flexGrow: 1, flexBasis: 86 }}
-                  testID={`transaction-quick-category-${id}`}
-                />
-              ))}
+          {suggestions.length > 0 && (
+            <View style={{ gap: 4 }}>
+              <Txt variant="small">{t('recent')}</Txt>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {suggestions.map((entry) => (
+                  <FlowButton
+                    key={entry.id}
+                    title={entry.name}
+                    titleLines={2}
+                    align="center"
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      update({
+                        name: entry.name,
+                        categoryId: entry.categoryId,
+                        accountId: entry.accountId,
+                      });
+                    }}
+                    style={{ flexGrow: 1, flexBasis: 86, paddingHorizontal: 8 }}
+                    testID={`transaction-suggestion-${entry.id}`}
+                  />
+                ))}
+              </View>
             </View>
           )}
           <PickerField
@@ -1140,6 +1179,26 @@ function ComposeEntry({
             onPress={() => openPicker('category')}
             testID="transaction-category-picker"
           />
+          {recentCategories.length > 0 && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {recentCategories.map((id) => (
+                <FlowButton
+                  key={id}
+                  title={categoryName(
+                    snapshot.categories.find((item) => item.id === id),
+                    t,
+                  )}
+                  align="center"
+                  tone="surface"
+                  icon="layers"
+                  titleLines={2}
+                  onPress={() => update({ categoryId: id })}
+                  style={{ flexGrow: 1, flexBasis: 110, paddingHorizontal: 8 }}
+                  testID={`transaction-quick-category-${id}`}
+                />
+              ))}
+            </View>
+          )}
           <PickerField
             label={t('account')}
             icon={
@@ -1187,35 +1246,37 @@ function ComposeEntry({
               testID="transaction-note-toggle"
             />
           </Row>
-          <View style={{ gap: 6, marginTop: 2 }} testID="transaction-keypad">
-            {keypad.map((row) => (
-              <Row key={row[0]} style={{ gap: 8 }}>
-                {row.map((key) => (
-                  <Pressable
-                    key={key}
-                    accessibilityRole="button"
-                    accessibilityLabel={key === '⌫' ? t('backspace') : key}
-                    accessibilityState={{ disabled: action.busy }}
-                    disabled={action.busy}
-                    testID={`transaction-key-${key === '⌫' ? 'backspace' : key}`}
-                    onPress={() => applyKey(key)}
-                    style={({ pressed }) => ({
-                      flex: 1,
-                      minHeight: 50,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: pressed ? p.soft : p.paper,
-                      borderRadius: 11,
-                    })}
-                  >
-                    <Txt variant="label" style={{ fontSize: 18 }}>
-                      {key}
-                    </Txt>
-                  </Pressable>
-                ))}
-              </Row>
-            ))}
-          </View>
+          {!keyboardVisible && (
+            <View style={{ gap: 6, marginTop: 2 }} testID="transaction-keypad">
+              {keypad.map((row) => (
+                <Row key={row[0]} style={{ gap: 8 }}>
+                  {row.map((key) => (
+                    <Pressable
+                      key={key}
+                      accessibilityRole="button"
+                      accessibilityLabel={key === '⌫' ? t('backspace') : key}
+                      accessibilityState={{ disabled: action.busy }}
+                      disabled={action.busy}
+                      testID={`transaction-key-${key === '⌫' ? 'backspace' : key}`}
+                      onPress={() => applyKey(key)}
+                      style={({ pressed }) => ({
+                        flex: 1,
+                        minHeight: 50,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: pressed ? p.soft : p.paper,
+                        borderRadius: 11,
+                      })}
+                    >
+                      <Txt variant="label" style={{ fontSize: 18 }}>
+                        {key}
+                      </Txt>
+                    </Pressable>
+                  ))}
+                </Row>
+              ))}
+            </View>
+          )}
           {(projection?.budget?.remaining != null || projection?.negative) &&
             !emptyAmount && (
               <View
@@ -1256,34 +1317,6 @@ function ComposeEntry({
                 )}
               </View>
             )}
-          <InlineError message={action.message} />
-          <FlowButton
-            title={t(
-              action.busy
-                ? 'saving'
-                : editing
-                  ? 'saveEdits'
-                  : draft.kind === 'income'
-                    ? 'saveIncomeEntry'
-                    : 'saveEntry',
-            )}
-            onPress={() => void save(false)}
-            tone="primary"
-            align="center"
-            style={{ minHeight: 56, marginTop: 10 }}
-            disabled={cannotSave}
-            testID="save-transaction"
-          />
-          {!editing && !emptyAmount && (
-            <FlowButton
-              title={t('saveNext')}
-              onPress={() => void save(true)}
-              tone="ghost"
-              align="center"
-              disabled={action.busy}
-              testID="save-next-transaction"
-            />
-          )}
         </>
       ),
     };

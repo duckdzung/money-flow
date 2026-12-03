@@ -336,6 +336,7 @@ export function MonthInput({
 }
 
 export function DateField({
+  autoFocus,
   title,
   value,
   onChange,
@@ -344,6 +345,7 @@ export function DateField({
   min,
   testID,
 }: {
+  autoFocus?: boolean;
   title: string;
   value: string;
   onChange: (value: string) => void;
@@ -363,6 +365,7 @@ export function DateField({
       <Row style={{ gap: 6, alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
           <Field
+            autoFocus={autoFocus}
             label={title}
             placeholder={t('dateFormat')}
             value={value}

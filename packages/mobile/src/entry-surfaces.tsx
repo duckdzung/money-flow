@@ -9,11 +9,12 @@ import {
 import {
   AccessibilityInfo,
   Keyboard,
+  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from 'react-native';
@@ -23,6 +24,7 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import { useAction, useFlow } from './flow';
+import { FormScroll } from './form-scroll';
 import { useLabels } from './i18n';
 import { usePalette } from './theme';
 import { Icon, InlineError, Row, Txt, type Glyph } from './ui';
@@ -41,6 +43,7 @@ export function FlowButton({
   testID,
   style,
   label,
+  titleLines,
   ref,
 }: {
   title: string;
@@ -61,6 +64,7 @@ export function FlowButton({
   testID?: string;
   style?: ViewStyle;
   label?: string;
+  titleLines?: number;
   ref?: Ref<ViewInstance>;
 }) {
   const p = usePalette();
@@ -110,6 +114,7 @@ export function FlowButton({
         <Txt
           color={color}
           variant="label"
+          lines={titleLines}
           style={{ flexShrink: 1, textAlign: align }}
         >
           {title}
@@ -266,6 +271,7 @@ export function FlowStage({
   blocked,
   children,
   footer,
+  pinFooter,
   gap = 12,
   scrollKey,
   discardConfirmation,
@@ -275,11 +281,14 @@ export function FlowStage({
   blocked?: boolean;
   children?: ReactNode;
   footer?: ReactNode;
+  pinFooter?: boolean;
   gap?: number;
   scrollKey?: string;
   discardConfirmation?: DiscardConfirmation;
 }) {
   const p = usePalette();
+  const { height } = useWindowDimensions();
+  const fixedFooter = pinFooter && height >= 440;
   const savedScroll = useRef<{ key: string; y: number }>(undefined);
   const closeRef = useRef<ViewInstance>(null);
   const dialogTitleRef = useRef<ViewInstance>(null);
@@ -313,63 +322,72 @@ export function FlowStage({
       }}
       animationType="none"
     >
-      {/* Android's modal window resizes for the IME. Measure its own safe area. */}
       <SafeAreaProvider>
-        <SafeAreaView
+        <KeyboardAvoidingView
+          behavior="padding"
           style={{ flex: 1, backgroundColor: p.bg }}
-          accessibilityViewIsModal
         >
-          <View
-            pointerEvents={confirmingDiscard ? 'none' : 'auto'}
-            accessibilityElementsHidden={confirmingDiscard}
-            importantForAccessibility={
-              confirmingDiscard ? 'no-hide-descendants' : 'auto'
-            }
-            style={{
-              flex: 1,
-              width: '100%',
-              maxWidth: 600,
-              alignSelf: 'center',
-              paddingHorizontal: 22,
-              paddingTop: 5,
-            }}
+          <SafeAreaView
+            style={{ flex: 1, backgroundColor: p.bg }}
+            accessibilityViewIsModal
           >
-            {title && (
-              <FlowHeading
-                title={title}
-                close={dismiss}
-                blocked={blocked}
-                closeRef={closeRef}
+            <View
+              pointerEvents={confirmingDiscard ? 'none' : 'auto'}
+              accessibilityElementsHidden={confirmingDiscard}
+              importantForAccessibility={
+                confirmingDiscard ? 'no-hide-descendants' : 'auto'
+              }
+              style={{
+                flex: 1,
+                width: '100%',
+                maxWidth: 600,
+                alignSelf: 'center',
+                paddingHorizontal: 22,
+                paddingTop: 5,
+              }}
+            >
+              {title && (
+                <FlowHeading
+                  title={title}
+                  close={dismiss}
+                  blocked={blocked}
+                  closeRef={closeRef}
+                />
+              )}
+              <StageScroll
+                key={scrollKey ?? title}
+                initialY={
+                  scrollKey && savedScroll.current?.key === scrollKey
+                    ? savedScroll.current.y
+                    : 0
+                }
+                onScrollY={
+                  scrollKey
+                    ? (y) => {
+                        savedScroll.current = { key: scrollKey, y };
+                      }
+                    : undefined
+                }
+                gap={gap}
+                titled={!!title}
+                footer={fixedFooter ? undefined : footer}
+              >
+                {children}
+              </StageScroll>
+              {fixedFooter && footer && (
+                <View style={{ gap: 5, paddingTop: 8, paddingBottom: 8 }}>
+                  {footer}
+                </View>
+              )}
+            </View>
+            {discardConfirmation && (
+              <DiscardEntryDialog
+                {...discardConfirmation}
+                titleRef={dialogTitleRef}
               />
             )}
-            <StageScroll
-              key={scrollKey ?? title}
-              initialY={
-                scrollKey && savedScroll.current?.key === scrollKey
-                  ? savedScroll.current.y
-                  : 0
-              }
-              onScrollY={
-                scrollKey
-                  ? (y) => {
-                      savedScroll.current = { key: scrollKey, y };
-                    }
-                  : undefined
-              }
-              gap={gap}
-              titled={!!title}
-              footer={footer}
-            >
-              {children}
-            </StageScroll>
-          </View>
-          {discardConfirmation && (
-            <DiscardEntryDialog
-              {...discardConfirmation}
-              titleRef={dialogTitleRef}
-            />
-          )}
-        </SafeAreaView>
+          </SafeAreaView>
+        </KeyboardAvoidingView>
       </SafeAreaProvider>
     </Modal>
   );
@@ -461,19 +479,15 @@ function StageScroll({
 }) {
   const [offset] = useState(() => ({ x: 0, y: initialY }));
   return (
-    <ScrollView
+    <FormScroll
       testID="flow-stage-scroll"
       style={{ flex: 1, minHeight: 0 }}
-      automaticallyAdjustKeyboardInsets
-      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-      keyboardShouldPersistTaps="handled"
       contentOffset={offset}
       onScroll={
         onScrollY
           ? (event) => onScrollY(Math.max(0, event.nativeEvent.contentOffset.y))
           : undefined
       }
-      scrollEventThrottle={onScrollY ? 16 : undefined}
       contentContainerStyle={{
         flexGrow: 1,
         paddingTop: titled ? gap : 0,
@@ -486,7 +500,7 @@ function StageScroll({
           {footer}
         </View>
       )}
-    </ScrollView>
+    </FormScroll>
   );
 }
 
