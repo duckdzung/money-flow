@@ -1,6 +1,6 @@
 # Compact mobile form and keyboard review
 
-Checked mobile source `877bdba` on 2026-12-03. The Android emulator ran Android 16 (API 36, ARM64), with a 720 × 1440 px screen at 360 dpi (320 × 640 dp) and three button navigation. Used a test ledger and synthetic input.
+Checked mobile source `877bdba` and repeated the search and filter checks on `797db9e` on 2026-12-03. The Android emulator ran Android 16 (API 36, ARM64), with a 720 × 1440 px screen at 360 dpi (320 × 640 dp) and three button navigation. Used a test ledger and synthetic input.
 
 ## Automated checks and packages
 
@@ -19,7 +19,7 @@ Checked mobile source `877bdba` on 2026-12-03. The Android emulator ran Android 
 | Transaction subcategory | Add new focused the name field. Entered a synthetic name, scrolled the form and tapped Add while the keyboard was still open. Done returned to the original draft with its name intact. |
 | Account creation | The opening date at the bottom stayed above the keyboard. Back dismissed the keyboard and left the form open with Save reachable. |
 | Recurring schedule | Typed into the note near the bottom. The field stayed above the keyboard. Scrolled and tapped Save with the keyboard open and confirmed the incomplete form showed its validation error. [Recurring note](artifacts/mobile-form-keyboard/android-recurring-note.png) |
-| History search and filters | Search accepted text and the navigation bar gave its space to the results while the keyboard was open. Typed a maximum amount, scrolled, and applied the filter without closing the keyboard first. |
+| History search and filters | Search accepted text and the navigation bar gave its space to the results while the keyboard was open. On `797db9e`, the history viewport ended at y=778, exactly at the keyboard's top. Typed a maximum amount, scrolled, and applied the filter without closing the keyboard first. |
 | Budget and reports | The budget amount and Save were both above the keyboard. Saved a synthetic limit with the keyboard open and opened Reports from the tab bar. [Budget](artifacts/mobile-form-keyboard/android-budget.png) |
 | Vietnamese dark theme at 140% system font size | Both transaction types and Save were present. Scrolled to Note, typed with the keyboard visible, and tapped Done without dismissing the keyboard first. [Compose](artifacts/mobile-form-keyboard/android-vi-dark-large.png) |
 
