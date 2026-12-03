@@ -1,18 +1,33 @@
-import { type ReactNode, useRef, useState } from 'react';
 import {
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import {
+  AccessibilityInfo,
   Keyboard,
   Modal,
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   View,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaProvider,
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { useAction, useFlow } from './flow';
 import { useLabels } from './i18n';
 import { usePalette } from './theme';
 import { Icon, InlineError, Row, Txt, type Glyph } from './ui';
+
+type ViewInstance = ComponentRef<typeof View>;
 
 export function FlowButton({
   title,
@@ -26,10 +41,18 @@ export function FlowButton({
   testID,
   style,
   label,
+  ref,
 }: {
   title: string;
   onPress: () => void;
-  tone?: 'soft' | 'primary' | 'danger' | 'plain' | 'surface' | 'ghost';
+  tone?:
+    | 'soft'
+    | 'primary'
+    | 'danger'
+    | 'danger-quiet'
+    | 'plain'
+    | 'surface'
+    | 'ghost';
   align?: 'left' | 'center';
   icon?: Glyph;
   trailing?: Glyph;
@@ -38,24 +61,30 @@ export function FlowButton({
   testID?: string;
   style?: ViewStyle;
   label?: string;
+  ref?: Ref<ViewInstance>;
 }) {
   const p = usePalette();
   const backgroundColor = {
     primary: p.accent,
     danger: p.red,
+    'danger-quiet': 'transparent',
     soft: p.soft,
     plain: p.soft,
     surface: p.paper,
     ghost: 'transparent',
   }[tone];
-  const color =
-    tone === 'primary' || tone === 'danger'
-      ? p.onAccent
-      : tone === 'surface' || tone === 'plain'
-        ? p.ink
-        : p.accent;
+  const color = {
+    primary: p.onAccent,
+    danger: p.onAccent,
+    'danger-quiet': p.red,
+    soft: p.accent,
+    plain: p.ink,
+    surface: p.ink,
+    ghost: p.accent,
+  }[tone];
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label ?? title}
       accessibilityState={{ disabled, selected }}
@@ -190,11 +219,13 @@ export function FlowHeading({
   title,
   close,
   blocked,
+  closeRef,
   testID = 'modal-close',
 }: {
   title: string;
   close?: () => void;
   blocked?: boolean;
+  closeRef?: Ref<ViewInstance>;
   testID?: string;
 }) {
   const { t } = useLabels();
@@ -208,6 +239,7 @@ export function FlowHeading({
       </Txt>
       {close && (
         <FlowButton
+          ref={closeRef}
           tone="plain"
           icon="close"
           title=""
@@ -236,6 +268,7 @@ export function FlowStage({
   footer,
   gap = 12,
   scrollKey,
+  discardConfirmation,
 }: {
   title?: string;
   close: () => void;
@@ -244,9 +277,27 @@ export function FlowStage({
   footer?: ReactNode;
   gap?: number;
   scrollKey?: string;
+  discardConfirmation?: DiscardConfirmation;
 }) {
   const p = usePalette();
   const savedScroll = useRef<{ key: string; y: number }>(undefined);
+  const closeRef = useRef<ViewInstance>(null);
+  const dialogTitleRef = useRef<ViewInstance>(null);
+  const wasConfirmingDiscard = useRef(false);
+  const confirmingDiscard = !!discardConfirmation;
+
+  useEffect(() => {
+    if (!confirmingDiscard && !wasConfirmingDiscard.current) return;
+    wasConfirmingDiscard.current = confirmingDiscard;
+    const frame = requestAnimationFrame(() => {
+      const target = confirmingDiscard
+        ? dialogTitleRef.current
+        : closeRef.current;
+      if (target) AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [confirmingDiscard]);
+
   const dismiss = () => {
     if (blocked) return;
     Keyboard.dismiss();
@@ -256,7 +307,8 @@ export function FlowStage({
     <Modal
       visible
       onRequestClose={() => {
-        if (Keyboard.isVisible()) Keyboard.dismiss();
+        if (discardConfirmation) discardConfirmation.cancel();
+        else if (Keyboard.isVisible()) Keyboard.dismiss();
         else dismiss();
       }}
       animationType="none"
@@ -268,6 +320,11 @@ export function FlowStage({
           accessibilityViewIsModal
         >
           <View
+            pointerEvents={confirmingDiscard ? 'none' : 'auto'}
+            accessibilityElementsHidden={confirmingDiscard}
+            importantForAccessibility={
+              confirmingDiscard ? 'no-hide-descendants' : 'auto'
+            }
             style={{
               flex: 1,
               width: '100%',
@@ -278,7 +335,12 @@ export function FlowStage({
             }}
           >
             {title && (
-              <FlowHeading title={title} close={dismiss} blocked={blocked} />
+              <FlowHeading
+                title={title}
+                close={dismiss}
+                blocked={blocked}
+                closeRef={closeRef}
+              />
             )}
             <StageScroll
               key={scrollKey ?? title}
@@ -301,9 +363,84 @@ export function FlowStage({
               {children}
             </StageScroll>
           </View>
+          {discardConfirmation && (
+            <DiscardEntryDialog
+              {...discardConfirmation}
+              titleRef={dialogTitleRef}
+            />
+          )}
         </SafeAreaView>
       </SafeAreaProvider>
     </Modal>
+  );
+}
+
+type DiscardConfirmation = {
+  cancel: () => void;
+  discard: () => void;
+};
+
+function DiscardEntryDialog({
+  cancel,
+  discard,
+  titleRef,
+}: DiscardConfirmation & { titleRef: Ref<ViewInstance> }) {
+  const p = usePalette();
+  const { t } = useLabels();
+  const insets = useSafeAreaInsets();
+  const title = t('discardEntryTitle');
+  return (
+    <View
+      accessibilityViewIsModal
+      onAccessibilityEscape={cancel}
+      style={{
+        ...StyleSheet.absoluteFill,
+        backgroundColor: '#21191f80',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: Math.max(20, insets.left, insets.right),
+        paddingTop: Math.max(16, insets.top),
+        paddingBottom: Math.max(16, insets.bottom),
+      }}
+    >
+      <ScrollView
+        testID="discard-entry-dialog"
+        style={{
+          flexGrow: 0,
+          width: '100%',
+          maxWidth: 400,
+          backgroundColor: p.paper,
+          borderColor: p.line,
+          borderWidth: 1,
+          borderRadius: 24,
+        }}
+        contentContainerStyle={{ padding: 20, gap: 8 }}
+      >
+        <View
+          ref={titleRef}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={title}
+          style={{ marginBottom: 8 }}
+        >
+          <Txt variant="section">{title}</Txt>
+        </View>
+        <FlowButton
+          title={t('continueEditing')}
+          tone="primary"
+          align="center"
+          onPress={cancel}
+          testID="cancel-entry-confirmation"
+        />
+        <FlowButton
+          title={t('discard')}
+          tone="danger-quiet"
+          align="center"
+          onPress={discard}
+          testID="discard-transaction"
+        />
+      </ScrollView>
+    </View>
   );
 }
 

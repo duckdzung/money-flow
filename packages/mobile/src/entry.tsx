@@ -43,6 +43,7 @@ import {
   dateTitle,
   displayInput,
   type EntryDraft,
+  hasEntryDraftChanges,
   moneyInput,
   monthTitle,
   recentEntryCategories,
@@ -453,9 +454,10 @@ function ComposeEntry({
   const { locale, t } = useLabels();
   const p = usePalette();
   const kinds = useKindOptions();
-  const [draft, setDraft] = useState(() =>
+  const [initialDraft, setInitialDraft] = useState(() =>
     makeDraft(snapshot, today, kind, original),
   );
+  const [draft, setDraft] = useState(initialDraft);
   const editing = copy ? undefined : original;
   const [picker, setPicker] = useState<
     'note' | 'category' | 'date' | 'account'
@@ -467,7 +469,6 @@ function ComposeEntry({
   const [addChild, setAddChild] = useState(false);
   const [child, setChild] = useState('');
   const [confirmClose, setConfirmClose] = useState(false);
-  const [dirty, setDirty] = useState(false);
   const [formVersion, setFormVersion] = useState(0);
   const intent = useRef<string>(undefined);
   const { width, fontScale } = useWindowDimensions();
@@ -524,7 +525,6 @@ function ComposeEntry({
     .slice(0, 3);
   function update(next: Partial<EntryDraft>) {
     setDraft((value) => ({ ...value, ...next }));
-    setDirty(true);
     action.setError(undefined);
   }
   const openPicker = (next: NonNullable<typeof picker>) => {
@@ -571,8 +571,9 @@ function ComposeEntry({
       if (!again) close();
       else {
         intent.current = undefined;
-        setDraft(makeDraft(snapshot, today, draft.kind));
-        setDirty(false);
+        const nextDraft = makeDraft(snapshot, today, draft.kind);
+        setInitialDraft(nextDraft);
+        setDraft(nextDraft);
         setFormVersion((value) => value + 1);
         setPicker(undefined);
         setAddChild(false);
@@ -598,32 +599,11 @@ function ComposeEntry({
   };
   const dismiss = () => {
     Keyboard.dismiss();
-    if (dirty) setConfirmClose(true);
+    if (hasEntryDraftChanges(draft, initialDraft)) setConfirmClose(true);
     else back();
   };
-  // Swapping the content of one stage keeps its native modal window and the
-  // compose scroll position alive across picker and confirmation screens.
+  // Pickers share the native modal window and restore the compose scroll.
   const surface = (): ComponentProps<typeof FlowStage> => {
-    if (confirmClose)
-      return {
-        title: t('unsaved'),
-        close: () => setConfirmClose(false),
-        footer: (
-          <>
-            <FlowButton
-              title={t('discard')}
-              tone="danger"
-              onPress={back}
-              testID="discard-transaction"
-            />
-            <FlowButton
-              title={t('cancel')}
-              onPress={() => setConfirmClose(false)}
-              testID="cancel-entry-confirmation"
-            />
-          </>
-        ),
-      };
     if (picker) {
       if (picker === 'date' && pickDateMonth)
         return {
@@ -1014,7 +994,6 @@ function ComposeEntry({
         const amount = key === '⌫' ? digits.slice(0, -1) : `${digits}${key}`;
         return { ...prev, amount: displayInput(amount).slice(0, 22) };
       });
-      setDirty(true);
       action.setError(undefined);
     };
     const date = draft.occurredOn;
@@ -1024,6 +1003,9 @@ function ComposeEntry({
       title: t(editing ? 'editEntry' : 'addEntry'),
       close: dismiss,
       blocked: action.busy,
+      discardConfirmation: confirmClose
+        ? { cancel: () => setConfirmClose(false), discard: back }
+        : undefined,
       gap: 8,
       scrollKey: `transaction-compose-${formVersion}`,
       children: (
