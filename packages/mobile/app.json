@@ -12,12 +12,12 @@
     },
     "ios": {
       "bundleIdentifier": "com.example.flow",
-      "buildNumber": "3"
+      "buildNumber": "4"
     },
     "android": {
       "package": "com.example.flow",
       "allowBackup": false,
-      "versionCode": 3
+      "versionCode": 4
     },
     "plugins": [
       "expo-router",

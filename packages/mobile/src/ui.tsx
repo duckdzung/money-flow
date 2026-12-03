@@ -1,11 +1,11 @@
 import { type ReactNode, useState } from 'react';
 import {
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   Text,
   type TextInputProps,
   TextInput,
@@ -18,6 +18,7 @@ import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { categoryAssets, darkGlyphAssets, glyphAssets } from './brand-assets';
+import { FormScroll } from './form-scroll';
 import {
   heroFill,
   heroInk,
@@ -887,7 +888,8 @@ export function Sheet({
       transparent
       animationType="none"
       onRequestClose={() => {
-        if (!blocked) close();
+        if (Keyboard.isVisible()) Keyboard.dismiss();
+        else if (!blocked) close();
       }}
       statusBarTranslucent
       navigationBarTranslucent
@@ -939,13 +941,12 @@ export function Sheet({
               testID="modal-close"
             />
           </Row>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
+          <FormScroll
             style={{ flexGrow: 0, flexShrink: 1 }}
             contentContainerStyle={{ gap: entry ? 6 : 11, paddingBottom: 8 }}
           >
             {children}
-          </ScrollView>
+          </FormScroll>
           {footer && (
             <View
               style={{
