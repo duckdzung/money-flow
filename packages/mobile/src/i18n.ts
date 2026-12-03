@@ -577,7 +577,11 @@ const copy = {
     'Use a valid month in YYYY-MM format.',
   ],
   select: ['Chọn', 'Choose'],
-  unsaved: ['Thay đổi chưa lưu', 'Unsaved changes'],
+  discardEntryTitle: [
+    'Bỏ thay đổi của giao dịch?',
+    'Discard transaction changes?',
+  ],
+  continueEditing: ['Tiếp tục chỉnh sửa', 'Keep editing'],
   discard: ['Bỏ thay đổi', 'Discard changes'],
   success: ['Đã lưu', 'Saved'],
   futureActuals: [

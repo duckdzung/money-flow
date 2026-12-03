@@ -200,3 +200,16 @@ export type EntryDraft = Omit<EntryInput, 'amount'> & {
   name: string;
   note: string;
 };
+
+export function hasEntryDraftChanges(draft: EntryDraft, initial: EntryDraft) {
+  return (
+    (displayInput(draft.amount) || '0') !==
+      (displayInput(initial.amount) || '0') ||
+    draft.kind !== initial.kind ||
+    draft.accountId !== initial.accountId ||
+    draft.categoryId !== initial.categoryId ||
+    draft.occurredOn !== initial.occurredOn ||
+    draft.name !== initial.name ||
+    draft.note !== initial.note
+  );
+}
