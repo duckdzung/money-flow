@@ -144,17 +144,20 @@ const tileColors: Record<string, [string, string]> = {
   move: ['#e4e9f4', '#425f94'],
   shop: ['#f4e2e8', '#954362'],
   house: ['#f4e2e8', '#954362'],
+  travel: ['#dfeef0', '#392932'],
 };
 export function Tile({
   icon,
   tone,
   size = 36,
   artSize = Math.max(1, size - 8),
+  glyphSize = size < 34 ? 17 : 21,
 }: {
   icon: string;
   tone?: string | null;
   size?: number;
   artSize?: number;
+  glyphSize?: number;
 }) {
   const p = usePalette();
   const category =
@@ -198,7 +201,7 @@ export function Tile({
           }}
         />
       ) : (
-        <Icon name={icon} color={foreground} size={size < 34 ? 17 : 21} />
+        <Icon name={icon} color={foreground} size={glyphSize} />
       )}
     </View>
   );
