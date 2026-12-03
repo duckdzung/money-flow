@@ -1,5 +1,7 @@
 # Unsaved transaction confirmation on Android
 
+## Before the change
+
 Checked on 2026-12-03 using Android 16 (API 36, ARM64), at 720 × 1440 pixels and 360 dpi (320 × 640 dp). Installed the [v0.1.1-beta.1 APK](https://github.com/duckdzung/money-flow/releases/tag/v0.1.1-beta.1) on a fresh emulator. Its SHA-256 matched the release asset metadata, and `git diff --exit-code v0.1.1-beta.1 HEAD` confirmed that the release and checkout `aae6020` have identical tracked contents. Started with an empty ledger and used synthetic input only.
 
 | Check                                                                                         | Observed result                                                                                                                                                                                                                                                                                                                                                                          |
@@ -19,3 +21,16 @@ Checked on 2026-12-03 using Android 16 (API 36, ARM64), at 720 × 1440 pixels an
 Used `adb shell input` and `adb exec-out uiautomator dump /dev/tty` to perform and verify the interactions. For TalkBack, sent touchscreen gestures through the emulator console with `adb emu event mouse` and inspected the focus outline in screenshots.
 
 TalkBack speech audio was not checked. iOS and VoiceOver were not run because this host has Xcode Command Line Tools but no full Xcode or `simctl`. These checks used emulators only.
+
+## After the change
+
+Checked source commit `ff0f8a6` on the same Android 16 screen size using synthetic inputs. Ran Expo prebuild and `./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a` with JDK 17. APK signature verification and install passed. Android reported version `0.1.1`, build `3`.
+
+- `bun run verify` passed lint, formatting, type checks, 78 unit tests and 11 SQLite tests. Expo exported both Android and iOS Hermes bundles.
+- Empty backspace, enter then erase, and reselecting the only account all exited without confirmation. Changing the amount or typing a name still opened the dialog. Back hid the keyboard before handling form exit.
+- Untouched edit and duplicate forms returned to transaction details without prompting. Changing the amount in either opened the dialog, and discard returned to details. Save and add another reset the starting values so the next untouched form closed immediately.
+- Keep editing and Android Back preserved the draft. Discard cleared the draft and exited. Tapping the covered close control left the dialog open. The compressed Android accessibility hierarchy hid the covered form.
+- The dialog showed localized labels over the form in [English light](artifacts/unsaved-entry-dialog/android-dialog-en-light.png) and [Vietnamese dark](artifacts/unsaved-entry-dialog/android-dialog-vi-dark.png). The keypad's bounds were identical before opening and after canceling a dialog on a scrolled form.
+- With TalkBack 16.0, focus started on the [heading](artifacts/unsaved-entry-dialog/android-talkback-dialog-title.png) and moved to [Keep editing](artifacts/unsaved-entry-dialog/android-talkback-keep-editing.png), then Discard. Activating Keep editing preserved the amount and [returned focus to Close](artifacts/unsaved-entry-dialog/android-talkback-return.png).
+
+Local checks covered Android emulators. TalkBack speech audio, iOS runtime and VoiceOver were not tested.
