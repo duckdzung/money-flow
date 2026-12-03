@@ -10,6 +10,7 @@ Review transaction entry and its pickers, accounts, categories, recurring schedu
 - The transaction keypad yields space to the phone keyboard and returns when it closes. Both transaction types remain fully visible at initial entry, and switching types preserves the entered name.
 - Recent transactions and quick categories are distinguishable. Save remains visible when the keyboard is closed on portrait phones, and all controls remain scrollable on short viewports.
 - Android Back dismisses the keyboard before dismissing the form. Picking a category, account, date, or note preserves the draft and returns to the compose position.
+- The iOS Simulator release file contains the JavaScript bundle and launches on the hosted simulator without Metro. The beta 2 simulator ZIP was missing its bundle.
 
 ## Implementation and checks
 

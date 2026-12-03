@@ -53,16 +53,45 @@ jobs:
         working-directory: packages/mobile/ios
       - name: Compile unsigned simulator build
         working-directory: packages/mobile/ios
+        env:
+          EXPO_OFFLINE: '1'
         run: |
           workspace=$(find . -maxdepth 1 -name '*.xcworkspace' -print -quit)
           test -n "$workspace"
-          xcodebuild -workspace "$workspace" -scheme Flow -configuration Debug \
+          xcodebuild -workspace "$workspace" -scheme Flow -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/flow-ios" CODE_SIGNING_ALLOWED=NO build
+      - name: Launch the packaged app in iOS Simulator
+        timeout-minutes: 10
+        run: |
+          app="$RUNNER_TEMP/flow-ios/Build/Products/Release-iphonesimulator/Flow.app"
+          test -s "$app/main.jsbundle"
+          bundle_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          device_info=$(xcrun simctl list devices available -j | jq -er '
+            [.devices[][] | select(.name | startswith("iPhone"))]
+            | sort_by(.state != "Booted") | first | [.udid, .state] | @tsv')
+          read -r device state <<< "$device_info"
+          test -n "$device"
+          if [[ "$state" != Booted ]]; then xcrun simctl boot "$device"; fi
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+          xcrun simctl install "$device" "$app"
+          result=$(xcrun simctl launch "$device" "$bundle_id")
+          pid=${result##*: }
+          test "$pid" -gt 0
+          sleep 8
+          xcrun simctl spawn "$device" launchctl list | awk -v pid="$pid" '$1 == pid { found = 1 } END { exit !found }'
+          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/flow-ios-launch.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flow-ios-launch
+          path: ${{ runner.temp }}/flow-ios-launch.png
+          if-no-files-found: error
+          overwrite: true
       - name: Package simulator build
         working-directory: packages/mobile/ios
         run: |
-          app="$RUNNER_TEMP/flow-ios/Build/Products/Debug-iphonesimulator/Flow.app"
+          app="$RUNNER_TEMP/flow-ios/Build/Products/Release-iphonesimulator/Flow.app"
           test -d "$app"
           ditto -c -k --sequesterRsrc --keepParent "$app" "Flow-iOS-simulator-$GITHUB_REF_NAME.zip"
       - uses: actions/upload-artifact@v4
